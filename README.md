@@ -361,10 +361,10 @@ npm run dev
 日常检查可独立运行，无需先启动开发服务器：
 
 ```bash
-npm run check
+npm run check:fast
 ```
 
-`check` 执行构建、测试、同步校验和打包安装检查。核心像素与 Worker 浏览器验证可单独运行 `npm run test:browser`。
+`check:fast` 直接测试当前源码，不依赖 `dist`，也不会使用旧构建产物。`npm test` 默认测试构建产物；`check` 先重新构建，再执行测试、同步校验和打包安装检查。两条路径复用同一套 smoke 断言，可通过 `npm run test:runtime -- --source` 单独检查源码。核心像素与 Worker 浏览器验证可单独运行 `npm run test:browser`。
 
 发布前运行 `npm run check:release` 完成全部浏览器及定制构建验收，并确认当前提交的 CI 通过。`npm pack` 和 `npm publish` 的打包钩子只运行快速的 `check`，构建一次，不再重复完整浏览器验收。性能测量独立运行 `npm run benchmark:custom`；默认验收保留全部配置和像素精度，省去性能压测。
 

@@ -114,7 +114,7 @@
     "compare:unity": "node scripts/compare-unity.mjs",
     "verify:package": "node scripts/verify-package.mjs",
     "verify:tarball": "node scripts/verify-tarball.mjs",
-    "check:fast": "npm test && npm run verify:runtime-sync",
+    "check:fast": "npm run test:unit && npm run test:source-contract && npm run test:runtime -- --source && npm run test:worker && npm run verify:runtime-sync",
     "check": "npm run build && npm test && npm run verify:runtime-sync && npm run verify:demo-sync && npm run verify:package && npm run verify:tarball",
     "check:release": "node test/release-browser.mjs --prepare",
     "prepack": "npm run check",

@@ -3,8 +3,8 @@ import { ENGINE_MODULES } from '../scripts/engine-module-list.js';
 /**
  * 源码入口与 Unity 资源合同。
  *
- * 运行时 Smoke 只验证 dist；这里保留源码、资源和 Shader 的静态真值，
- * 避免同一套生命周期断言在 src 与 dist 上完整执行两次。
+ * 运行时 Smoke 按检查入口选择源码或 dist；这里保留资源和 Shader 的静态真值，
+ * 同一次检查不重复运行两套生命周期断言。
  */
 
 import assert from 'node:assert/strict';

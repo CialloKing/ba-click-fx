@@ -361,10 +361,10 @@ npm run dev
 Run daily checks independently; starting the development server is not required:
 
 ```bash
-npm run check
+npm run check:fast
 ```
 
-`check` runs the build, tests, synchronization checks, and package-install checks. Use `npm run test:browser` for the core-pixel and Worker browser checks.
+`check:fast` tests the current source directly, without requiring `dist` or using stale build outputs. `npm test` targets build outputs by default; `check` rebuilds them before running tests, synchronization checks, and package-install checks. Both paths reuse the same smoke assertions; run `npm run test:runtime -- --source` to check the source separately. Use `npm run test:browser` for the core-pixel and Worker browser checks.
 
 Before publishing, run `npm run check:release` for complete browser and custom-build acceptance and confirm CI passes for the current commit. The packing hook for `npm pack` and `npm publish` runs only the fast `check`, building once without repeating complete browser acceptance. Run `npm run benchmark:custom` separately for performance measurements. Default acceptance retains every profile and pixel precision while omitting performance workloads.
 

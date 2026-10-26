@@ -4,7 +4,15 @@
  * 测试只锁定从 Unity 恢复出的行为参数和生命周期；不再维护旧调参 API。
  */
 
-const module = await import('../dist/ba-click-fx.js');
+const args = process.argv.slice(2);
+if (args.length > 1 || args.some(arg => arg !== '--source'))
+{
+  throw new TypeError('Usage: node test/smoke.js [--source]');
+}
+// 日常检查直接加载源码；默认入口仍验证实际发布文件，避免旧 dist 掩盖修改。
+const runtimeUrl = new URL(args.includes('--source') ? '../src/fx.js' : '../dist/ba-click-fx.js', import.meta.url);
+console.log(`Smoke runtime: ${runtimeUrl.href}`);
+const module = await import(runtimeUrl.href);
 
 const {
   BAClickFX,
