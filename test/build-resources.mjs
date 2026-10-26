@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { resourceVite } from '../scripts/resource-vite.mjs';
+import { compactBundle } from '../scripts/compact-bundle.mjs';
 import { normalizeProfile } from '../scripts/build-profile.mjs';
 import { compressionSession, compressResource, compressionInfo } from '../scripts/resource-compression.mjs';
 import { createBuildResources, resizeTexture, trailSource } from '../scripts/build-resources.mjs';
@@ -21,6 +22,19 @@ export async function runBuildResources()
   const session = compressionSession();
   try
   {
+    const chunk = { type: 'chunk', fileName: 'runtime.js', code: `
+      export class PublicRuntime { namedMethod() { return { stableProperty: 7 }; } }
+      export function publicFactory() { return new PublicRuntime(); }
+    ` };
+    const asset = { type: 'asset', source: 'Keep license text unchanged' };
+    compactBundle({ chunk, asset });
+    const compacted = await import('data:text/javascript;base64,' + Buffer.from(chunk.code).toString('base64'));
+    assert.equal(compacted.PublicRuntime.name, 'PublicRuntime');
+    assert.equal(compacted.publicFactory.name, 'publicFactory');
+    assert.deepEqual(compacted.publicFactory().namedMethod(), { stableProperty: 7 });
+    assert.equal(asset.source, 'Keep license text unchanged');
+    assert.throws(() => compactBundle({ broken: { type: 'chunk', fileName: 'broken.js', code: 'export {' } }),
+      /Cannot compact broken\.js/, 'Compression errors must fail the build');
     assert.deepEqual(createTrailCoverage(TRAIL_TEXTURE_RGB, 512, 512), TRAIL_TEXTURE_COVERAGE,
       'Shared derivation preserves the independently embedded Coverage bytes');
     assert.deepEqual(createTrailCoverage(new Uint8Array([

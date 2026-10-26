@@ -4,6 +4,7 @@ import
 } from 'vite';
 import { resourceVite } from './scripts/resource-vite.mjs';
 import { customVite } from './scripts/custom-vite.mjs';
+import { compactVite } from './scripts/compact-bundle.mjs';
 
 const libraryEntries =
 {
@@ -13,10 +14,12 @@ const libraryEntries =
 };
 const selectedEntry = process.env.BA_CLICK_FX_LIB_ENTRY;
 const profile = process.env.BA_CLICK_FX_PROFILE ? JSON.parse(process.env.BA_CLICK_FX_PROFILE) : null;
+const compactRuntime = selectedEntry === 'ba-click-fx' || selectedEntry === 'worker';
 
 export default defineConfig(
 {
-  plugins: profile ? [customVite(process.cwd(), profile)] : selectedEntry === 'config' ? [] : [resourceVite(process.cwd())],
+  plugins: profile ? [customVite(process.cwd(), profile)] : selectedEntry === 'config' ? []
+    : [resourceVite(process.cwd()), ...(compactRuntime ? [compactVite()] : [])],
   build:
   {
     target: 'es2020',

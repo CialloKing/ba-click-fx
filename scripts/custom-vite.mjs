@@ -2,7 +2,7 @@ import { basename, resolve } from 'node:path';
 import { compileCustomSources } from './custom-compiler.mjs';
 import { markResourceInitializersPure } from './build-resources.mjs';
 import { resourceVite } from './resource-vite.mjs';
-import { minifySync } from 'rolldown/experimental';
+import { compactBundle } from './compact-bundle.mjs';
 
 export function customVite(root, profile)
 {
@@ -32,19 +32,7 @@ export function customVite(root, profile)
           .map(([id, detail]) => ({ id: id.replaceAll('\\', '/').replace(root.replaceAll('\\', '/') + '/', ''), bytes: detail.renderedLength })));
       if (compact)
       {
-        for (const item of Object.values(bundle).filter(item => item.type === 'chunk'))
-        {
-          const result = minifySync(item.fileName, item.code, {
-            module: true, mangle: true,
-            compress: { keepNames: { function: true, class: true } },
-            codegen: { removeWhitespace: true },
-          });
-          if (result.errors.length)
-          {
-            this.error(JSON.stringify(result.errors));
-          }
-          item.code = result.code;
-        }
+        compactBundle(bundle);
       }
       this.emitFile({ type: 'asset', fileName: 'modules.json', source: JSON.stringify(modules, null, 2) });
     },
