@@ -2,7 +2,7 @@ import { basename, resolve } from 'node:path';
 import { compileCustomSources } from './custom-compiler.mjs';
 import { markResourceInitializersPure } from './build-resources.mjs';
 import { resourceVite } from './resource-vite.mjs';
-import { compactBundle } from './compact-bundle.mjs';
+import { compactBundle, compactVite } from './compact-bundle.mjs';
 
 export function customVite(root, profile)
 {
@@ -11,6 +11,7 @@ export function customVite(root, profile)
   const compact = profile.resources.encoding !== 'original';
   return {
     ...resources, name: 'ba-click-fx-profile',
+    transform: compact ? compactVite(root).transform : undefined,
     resolveId(id)
     {
       if (id === 'virtual:ba-click-fx-profile') return '\0' + id;

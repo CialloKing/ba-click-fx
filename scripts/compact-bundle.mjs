@@ -1,4 +1,6 @@
 import { minifySync } from 'rolldown/experimental';
+import { resolve } from 'node:path';
+import { compactShaderModule } from './compact-shaders.mjs';
 
 export function compactBundle(bundle)
 {
@@ -19,10 +21,16 @@ export function compactBundle(bundle)
   }
 }
 
-export function compactVite()
+export function compactVite(root = process.cwd())
 {
+  const prefix = resolve(root, 'src').replaceAll('\\', '/') + '/';
   return {
     name: 'ba-click-fx-compact',
+    apply: 'build',
+    transform(code, id)
+    {
+      return id.replaceAll('\\', '/').startsWith(prefix) ? compactShaderModule(code, id) : null;
+    },
     generateBundle(_options, bundle)
     {
       compactBundle(bundle);

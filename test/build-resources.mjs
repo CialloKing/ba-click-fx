@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { resourceVite } from '../scripts/resource-vite.mjs';
 import { compactBundle } from '../scripts/compact-bundle.mjs';
+import { compactShader, compactShaderModule } from '../scripts/compact-shaders.mjs';
 import { normalizeProfile } from '../scripts/build-profile.mjs';
 import { compressionSession, compressResource, compressionInfo } from '../scripts/resource-compression.mjs';
 import { createBuildResources, resizeTexture, trailSource } from '../scripts/build-resources.mjs';
@@ -22,6 +23,22 @@ export async function runBuildResources()
   const session = compressionSession();
   try
   {
+    const directive = '#version 300 es\n#define ADD(x) ' + '\\' + '\n  ((x) + 1)';
+    assert.equal(compactShader(directive + '\n  float x = 1.0; // ordinary\n\n'), directive + '\nfloat x = 1.0;');
+    assert.equal(compactShader('  let x = a/* outer /* nested */ end */+/* gap */+b;\n', true), 'let x = a + +b;');
+    const license = '/*! SPDX-License-Identifier: MIT\n * Keep this text.\n */';
+    assert.equal(compactShader(license + '\n // ordinary\n void main() {}'), license + '\nvoid main() {}');
+    assert.throws(() => compactShader('/* broken'), /Unterminated/);
+    assert.throws(() => compactShader('float x; #define X 1'), /directive/);
+    assert.throws(() => compactShader('#define X /* multiline\ncomment */ 1'), /directive/);
+    assert.throws(() => compactShader('int x = __LINE__;'), /location macro/);
+    assert.throws(() => compactShader('#define X __LINE__'), /location macro/);
+    assert.throws(() => compactShaderModule('const X_SHADER = `value ${dynamic}`;', 'webgpu-shaders.js'), /Unsupported static/);
+    assert.throws(() => compactShaderModule('const X_SHADER = String.raw`value`;', 'webgpu-shaders.js'), /Unsupported static/);
+    assert.equal(compactShaderModule('const X_SHADER = dynamic;', 'other.js'), null);
+    const shaderModule = compactShaderModule('export const X_SHADER = `  fn main() {} // ordinary\n`;', 'webgpu-shaders.js');
+    const shader = await import('data:text/javascript;base64,' + Buffer.from(shaderModule.code).toString('base64'));
+    assert.equal(shader.X_SHADER, 'fn main() {}');
     const chunk = { type: 'chunk', fileName: 'runtime.js', code: `
       export class PublicRuntime { namedMethod() { return { stableProperty: 7 }; } }
       export function publicFactory() { return new PublicRuntime(); }
