@@ -48,8 +48,10 @@ Five alternating A/B rounds ran in Edge `149.0.4022.69` with fixed inputs and lo
 | Software / 1920×1080 / 2 | 470.95 → 458.65 | -2.61% | 3/5 |
 | WebGL2 / 320×240 / 1 | 0.40 → 0.40 | Timer-limited | 2/5 |
 | WebGL2 / 1920×1080 / 2 | 0.50 → 0.50 | Timer-limited | 1/5 |
-| WebGPU / 320×240 / 1 | 0.50 → 0.40 | Timer-limited | 3/5 |
-| WebGPU / 1920×1080 / 2 | 0.60 → 0.50 | Timer-limited | 4/5 |
+| WebGPU / 320×240 / 1 | 0.30 → 0.20 | Timer-limited | 4/5 |
+| WebGPU / 1920×1080 / 2 | 0.40 → 0.30 | Timer-limited | 3/5 |
+
+Evidence review found that asynchronous WebGPU initialization reset the probe's manual DPR: the original large WebGPU samples actually rendered at DPR=1 and cannot count toward DPR=2 acceptance. After setting browser `deviceScaleFactor` and resizing after initialization, five timing rounds and separate counts were rerun for that backend. The table uses the corrected results; original records remain available. All eight behavior cases verify physical dimensions, including 3840×2160 for the large viewport. The 86 Shader and 32 transparency comparisons also passed again with the corrected probe. Statistics remove sub-nanosecond subtraction noise before counting improving rounds, so equal timer bins do not count as improvements.
 
 Large-viewport Software misses both four improving rounds and the 5% reduction target. Its visible median rises from 1050.50 ms to 1143.35 ms (+8.84%). Large-viewport Native visible P95 also rises 8.04%, exceeding the 5% limit. An approximately 0.1 ms clock step cannot establish 5% differences in several short-frame cases. No benefit is claimed for those cases, and noisy observations are not treated as general regression conclusions. The overall gates fail, so the experiment was neither merged nor expanded further.
 
@@ -63,5 +65,8 @@ The ignored directory `test-results/shader-transparent-20261027/` retains this r
 - `compare-baseline-shader-2*.json`: size, interface and independent pixel comparisons.
 - `transparent/`, `transparent-rejected.patch`: rejected artifacts and runtime patch.
 - `transparent-{pixels,control,performance,counts}.json`, `transparent-performance-summary.json`: behavior, five-round raw timing, separate counts and statistics; adjacent scripts support reruns.
+- `release-gate.json`, `asset-verification.json`, `asset-pixels-{slim,zopfli}.json`: complete release gate, actual asset structure/checksums and asset pixels.
 
-`check:fast` passed after reverting the runtime experiment. Complete `check:release` and actual-asset verification results will be added after completion. Version changes, pushing and publishing remain separate work.
+Code commit `9d1bc4e` passed `check:fast` and the complete `check:release`. The release gate built 79 custom artifacts and reused 35, covering core pixels, real Workers, lifecycle, WebGPU/HDR, Canvas, custom pruning, slim builds and npm package-install/type checks. Existing golden data and tolerances were unchanged.
+
+`release:prepare` generated 11 actual assets. Verification checks every file in both ZIPs, declarations, licenses, all 10 SHA256SUMS entries, identical main/Worker bytes and full/slim JS hashes matching the second baseline. Slim and Zopfli release tests ran against these assets: all 12 pixel samples have `changedPixels=0` and `MAE=0`; slim initialization-failure and context-restoration checks passed. The final record commit only updates these bilingual reports. Assets are rebuilt from the final clean HEAD and verified again, with JS/declarations/licenses identical to the tested artifacts. Version changes, pushing and publishing remain separate work.
