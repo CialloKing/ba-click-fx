@@ -28,7 +28,7 @@ Post-Shader main JS SHA-256:
 
 A shared JavaScript AST pass locates static `*_SHADER` constants in four designated modules and removes ordinary comments, blank lines and line-edge whitespace. Comment removal preserves lexical separation; nested WGSL block comments are supported. Preprocessor directives, continuations and license comments retain their text. Dynamic strings, interpolation, tagged templates, unterminated comments, unsupported directive structures and location macros fail the build. Identifiers, expressions, numbers and evaluation order are unchanged.
 
-Full builds run this pass in Vite. Custom builds run it before pruning and inlining, while the constants can still be located by name. Development source and `original` encoding controls skip it. Existing JS compaction continues to preserve function, class and property names.
+Full builds run this pass in Vite. Custom builds run it before pruning and inlining, while the constants can still be located by name. Development source and `original` encoding controls skip it. Existing JS compaction continues to preserve function, class and property names. GLSL comment continuations and standalone CR line endings are also rejected to prevent comment or blank-line removal from changing lexical scope; current Shaders use neither structure.
 
 Independent baselines passed 86 byte-exact pixel comparisons: 62 standard cases and 24 extended cases. Coverage includes six backend modes, WebGPU/HDR, Canvas, real Workers, default/other themes, lifecycle phases, reverse rotation and dissolve, opacity, DPR 1/2, Scene/reference backgrounds and overlay compositing strategies. Public exports, method names across the full prototype chain and defaults match. Existing golden data and tolerances are unchanged.
 

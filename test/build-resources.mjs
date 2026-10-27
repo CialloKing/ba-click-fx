@@ -30,6 +30,9 @@ export async function runBuildResources()
     const license = '/*! SPDX-License-Identifier: MIT\n * Keep this text.\n */';
     assert.equal(compactShader(license + '\n // ordinary\n void main() {}'), license + '\nvoid main() {}');
     assert.throws(() => compactShader('/* broken'), /Unterminated/);
+    for (const comment of ['// ordinary', '//! license', '/* ordinary', '/*! copyright'])
+      assert.throws(() => compactShader(comment + ' \\' + '\n next */\nfloat x;'), /comment continuation/);
+    assert.throws(() => compactShader('// comment\rfloat x;'), /line ending/);
     assert.throws(() => compactShader('float x; #define X 1'), /directive/);
     assert.throws(() => compactShader('#define X /* multiline\ncomment */ 1'), /directive/);
     assert.throws(() => compactShader('int x = __LINE__;'), /location macro/);

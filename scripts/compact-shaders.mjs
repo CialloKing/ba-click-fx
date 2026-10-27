@@ -6,6 +6,7 @@ const shaderFiles = new Set(['webgl2-effect.js', 'webgl2-bloom.js', 'webgl2-canv
 export function compactShader(source, wgsl = false)
 {
   if (source.includes('\0')) throw new Error('Unsupported NUL in Shader');
+  if (/\r(?!\n)/.test(source)) throw new Error('Unsupported Shader line ending');
   const protectedText = [];
   const protect = text => `\0${protectedText.push(text) - 1}\0`;
   const legal = text => /^\/[/\*]!|@license|@preserve|copyright|SPDX-License-Identifier/i.test(text);
@@ -57,6 +58,9 @@ export function compactShader(source, wgsl = false)
       continue;
     }
     const comment = source.slice(start, index);
+    // GLSL 注释内的续行也可能吞掉下一物理行，不能当作普通注释删去。
+    if (!wgsl && /\\[ \t]*\r?\n/.test(comment + (source[index] === '\n' ? '\n' : '')))
+      throw new Error('Unsupported Shader comment continuation');
     // 注释是词法分隔符；替换为空格，防止 +/*...*/+ 合并为 ++。
     output += legal(comment) ? protect(comment) : ' ' + (comment.match(/\n/g) ?? []).join('');
     const newline = source.lastIndexOf('\n', index - 1);
