@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseAst } from 'rolldown/parseAst';
 import { minifySync } from 'rolldown/experimental';
+import { compactShaderModule } from './compact-shaders.mjs';
 import { createRelativeOklchTheme } from '../src/theme-color.js';
 import { gammaToLinear, resolveUnityBloomClamp, resolveUnityBloomIntensity } from '../src/bloom-color-space.js';
 
@@ -122,6 +123,8 @@ export function compileCustomSources(root, profile)
   {
     if (filename === 'build-capabilities.js' || (filename !== 'engine-core.js' && ENGINE_MODULES.includes(filename))) continue;
     let code = readFileSync(join(root, 'src', filename), 'utf8');
+    // 定制裁剪会把单次引用的 Shader 内联进方法，必须先按具名常量处理。
+    if (profile.resources.encoding !== 'original') code = compactShaderModule(code, filename)?.code ?? code;
     if (filename === 'engine-core.js') code = inlineEngineParts(root, code);
     const ast = parseAst(code);
     const edits = [];

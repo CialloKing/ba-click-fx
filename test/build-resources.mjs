@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { resourceVite } from '../scripts/resource-vite.mjs';
 import { compactBundle } from '../scripts/compact-bundle.mjs';
 import { compactShader, compactShaderModule } from '../scripts/compact-shaders.mjs';
+import { compileCustomSources } from '../scripts/custom-compiler.mjs';
 import { normalizeProfile } from '../scripts/build-profile.mjs';
 import { compressionSession, compressResource, compressionInfo } from '../scripts/resource-compression.mjs';
 import { createBuildResources, resizeTexture, trailSource } from '../scripts/build-resources.mjs';
@@ -39,6 +40,12 @@ export async function runBuildResources()
     const shaderModule = compactShaderModule('export const X_SHADER = `  fn main() {} // ordinary\n`;', 'webgpu-shaders.js');
     const shader = await import('data:text/javascript;base64,' + Buffer.from(shaderModule.code).toString('base64'));
     assert.equal(shader.X_SHADER, 'fn main() {}');
+    for (const encoding of ['zopfli', 'original'])
+    {
+      const compiled = compileCustomSources(root, normalizeProfile({ backend: 'webgl2', runtime: 'dom', resources: { encoding } }));
+      assert.equal(compiled.sources.get('webgl2-effect.js').includes('Canvas lighter'), encoding === 'original',
+        'Shader comments must be handled before custom inlining, except in original-codec controls');
+    }
     const chunk = { type: 'chunk', fileName: 'runtime.js', code: `
       export class PublicRuntime { namedMethod() { return { stableProperty: 7 }; } }
       export function publicFactory() { return new PublicRuntime(); }
