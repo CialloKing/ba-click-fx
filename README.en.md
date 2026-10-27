@@ -142,6 +142,8 @@ Omitting `target` creates a full-screen overlay. A normal web container should e
 
 Full, slim and ordinary custom builds default to lossless Zopfli texture compression (15 iterations), decoded synchronously by bundled fflate. Visuals, APIs and synchronous construction are preserved. WASM is build-only; Zopfli adds build time and shares a temporary cache within each session. Custom profiles can explicitly select `original` or `deflate`; see the [custom build guide](./docs/custom-build.en.md).
 
+Source builds also compact ordinary comments and whitespace in static Shaders while preserving identifiers, expressions, preprocessor directives and license comments. Full, slim and compressed custom builds share this pass; development source and `original` encoding controls remain unchanged. See the [size and compatibility report](./docs/shader-transparent-report.en.md).
+
 ### Build from Source
 
 Use Node.js `>=24.0.0`. Get the source, install the build dependencies, and run the following commands to generate the full library and demo in `dist`:

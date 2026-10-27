@@ -142,6 +142,8 @@ const fx = new BAClickFX({ target: '#fx-host', onError: error => console.error(e
 
 完整版、精简版和普通定制构建默认使用 Zopfli（15 次迭代）无损压缩纹理，运行时内嵌 fflate 同步解压，保持现有画面、API 和同步构造。WASM 仅用于构建；Zopfli 会增加构建时间，同轮构建共享临时缓存。可在定制配置中显式选择 `original` 或 `deflate`；详见[定制构建说明](./docs/custom-build.md)。
 
+源码构建还会精简静态 Shader 的普通注释和空白，保留标识符、表达式、预处理指令及许可证注释；完整版、精简版和启用压缩的定制版共用处理，开发源码与 `original` 编码对照保持原样。[体积与兼容性记录](./docs/shader-transparent-report.md)。
+
 ### 从源码自行构建
 
 需要 Node.js `>=24.0.0`。获取源码并安装构建依赖后，运行以下命令生成完整版与演示页，产物位于 `dist`：
