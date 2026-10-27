@@ -21,6 +21,8 @@ Full-entry SHA-256:
 
 Main and Worker entries are byte-identical. Exports, methods and constructor names throughout the prototype chain, default values, and types are unchanged. Independent comparisons passed 55 scenes covering six backends, DPR 1/2, themes, opacity, dissolve direction, compositing references, default and frequent-readback Canvas contexts, real Workers, and 13 slim/custom profiles. Licenses and custom JS files were compared byte for byte.
 
+In these local comparisons, HDR DOM and custom HDR Workers used Extended output. Full-build Worker requests for WebGPU/HDR retained the existing WebGL2 fallback; both versions followed the same actual paths.
+
 `check:fast` uses current source; default `npm test` and release checks still use built outputs, sharing the same smoke assertions. With Node v24.16.0, fast checks passed after moving the entire `dist` directory aside without recreating it. They also passed with a throwing sentinel in the stale entry, while default smoke correctly failed. Default smoke passed after restoring the artifact, and unknown selector arguments were rejected.
 
 ## Rejected ring-stop experiment
@@ -38,6 +40,19 @@ All three rounds produced the same differences. The implementation and experimen
 
 ## Verification record
 
-Completed: independent builds and hashes, 55 browser scene comparisons, compression success/failure contracts, exact resource-codec checks, source checks, and missing/stale artifact checks. Final release-gate and actual-asset verification results will be added here separately.
+Validation used Windows, Node v24.16.0, and Chromium-based browser 149.0.4022.69. Independent builds and hashes, 55 scene comparisons, compression success/failure contracts, exact resource-codec checks, and missing/stale artifact checks all passed.
+
+| Final check | Result |
+|---|---|
+| `npm run check:fast` | Passed; smoke loaded current source |
+| `npm run check:release` | All 12 stages passed in 630.28 seconds; 79 custom builds and 35 reuses |
+| `npm run release:prepare` | Generated actual assets from a clean local commit, retaining version 1.3.15 |
+| Actual asset verification | Sizes/hashes passed for 10 file assets and `SHA256SUMS`; both ZIP contents, types, and licenses passed |
+| `node test/browser/slim-runtime.mjs --release-assets` | Actual slim JS passed four exact pixel scenes, input, lifecycle, multiple instances, and failure recovery |
+| `node test/browser/zopfli-release.mjs --release-assets` | Actual full/slim JS each matched four scenes from independently verified v1.3.11 assets |
+
+Release checks retained the original goldens and thresholds, covering synchronous reentry, multiple instances, pause/resume, destruction, readback failures, GPU-to-Canvas fallback, and real Workers. Final full/slim JS hashes match the snapshots that passed independent comparisons, and main/Worker bytes are identical. The elapsed time above measures check execution, not runtime performance improvement; the only quantified optimization benefit is lower raw single-file size.
 
 Independent snapshots, profiles, and SHA-256 records are local to `test-results/compat-update-20261027/`: `baseline/manifest.json`, `compact/manifest.json`, `compare-baseline-compact.json`, and `source-check.json`. The rejected candidate remains in `ring/`, `ring-rejected.patch`, `ring-pixels.json`, and `ring-control.json`; it is excluded from published files.
+
+Final acceptance records in the same directory are `final-check-fast.log`, `check-release.log`, `release-gate.json`, `asset-verification.json`, `asset-pixels.json`, `asset-slim.log`, and `asset-zopfli.log`. Local release candidates are in `dist-release/assets/`.
