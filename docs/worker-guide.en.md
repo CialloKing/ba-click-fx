@@ -172,6 +172,7 @@ The Worker uses the dedicated package entry and accepts only the explicit host p
 import { BAClickFX } from 'ba-click-fx/worker';
 
 let fx = null;
+let activePointerId;
 
 self.addEventListener('message', (event) =>
 {
@@ -208,16 +209,13 @@ self.addEventListener('message', (event) =>
         fx.resize(payload.width, payload.height, payload.dpr);
         break;
       case 'pointerDown':
-        fx.pointerDown(payload);
-        break;
       case 'pointerMove':
-        fx.pointerMove(payload);
+        // Blur has no pointerId. Only an accepted sample can own the pointer.
+        if (fx[type](payload)) activePointerId = payload.pointerId;
         break;
       case 'pointerUp':
-        fx.pointerUp(payload.pointerId);
-        break;
       case 'pointerCancel':
-        fx.pointerCancel(payload.pointerId);
+        if (fx[type](payload.pointerId ?? activePointerId)) activePointerId = undefined;
         break;
       case 'boom':
         fx.boom(payload.x, payload.y);
