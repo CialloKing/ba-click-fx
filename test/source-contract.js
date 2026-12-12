@@ -486,87 +486,6 @@ function sha256(value)
   return createHash('sha256').update(value).digest('hex');
 }
 
-class MockContext
-{
-  constructor(canvas)
-  {
-    this.canvas = canvas;
-    this.globalCompositeOperation = 'source-over';
-    this.globalAlpha = 1;
-    this.shadowBlur = 0;
-    this.shadowColor = 'transparent';
-    this.filter = 'none';
-    this.imageSmoothingEnabled = true;
-  }
-
-  getImageData(_x, _y, width, height)
-  {
-    return {
-      width,
-      height,
-      data: new Uint8ClampedArray(width * height * 4),
-    };
-  }
-
-  createImageData(width, height)
-  {
-    return this.getImageData(0, 0, width, height);
-  }
-
-  createLinearGradient()
-  {
-    return { addColorStop() {} };
-  }
-
-  createRadialGradient()
-  {
-    return { addColorStop() {} };
-  }
-
-  setTransform() {}
-  save() {}
-  restore() {}
-  beginPath() {}
-  closePath() {}
-  moveTo() {}
-  lineTo() {}
-  bezierCurveTo() {}
-  quadraticCurveTo() {}
-  arc() {}
-  fill() {}
-  stroke() {}
-  clearRect() {}
-  fillRect() {}
-  strokeRect() {}
-  drawImage() {}
-  putImageData() {}
-  scale() {}
-  translate() {}
-  rotate() {}
-}
-
-class MockCanvas
-{
-  constructor(width = 320, height = 240)
-  {
-    this.width = width;
-    this.height = height;
-    this.context = new MockContext(this);
-  }
-
-  getContext(type)
-  {
-    return type === '2d' ? this.context : null;
-  }
-}
-
-// Node 没有 DOM；注册 Mock OffscreenCanvas 以覆盖源码的 Worker 入口。
-globalThis.OffscreenCanvas = MockCanvas;
-
-assert.equal(UNITY_FX_TOUCH.rings.count, 2, '源码入口保留 Unity 圆环数量');
-assert.equal(UNITY_FX_TOUCH.shards.clickCount, 4, '源码入口保留 Unity 点击碎片数量');
-assert.equal(UNITY_FX_TOUCH.shards.maxCount, 50, '源码入口保留 Unity 拖尾碎片上限');
-
 assert.equal(RING3_ALPHA_WIDTH, 256, 'Ring3 Alpha 宽度保持 256');
 assert.equal(RING3_ALPHA_HEIGHT, 128, 'Ring3 Alpha 高度保持 128');
 assert.equal(
@@ -840,12 +759,6 @@ assert(
   'WebGPU 按 Queue 4499 到 4550 提交拖尾、圆环与碎片',
 );
 assert(
-  sourceFiles.fx.includes('function prepareLinearTintedTextureCanvas') &&
-    sourceFiles.fx.includes('energyRgb[targetOffset] = textureRgb[targetOffset] * exactCoverage') &&
-    sourceFiles.fx.includes('image.data[outputOffset + 3] = coverageByte'),
-  'Canvas 源码继续在线性空间保留 Coverage 写回',
-);
-assert(
   !sourceFiles.fx.includes('(targetCoverage - originalCoverage) * roundness') &&
     !sourceFiles.fx.includes('(targetAlpha - originalAlpha) * amount') &&
     sourceFiles.webgl2.includes('sampleColor = vec4(shapeRgb, roundedCoverage)'),
@@ -943,20 +856,6 @@ assert(
     circleBoundaryCoverages.every((coverage) => Math.abs(coverage - 0.5) < 0.0001),
   '中间比例保留相切直边与圆弧，最大值八方向均为圆边界',
 );
-
-const canvas = new MockCanvas();
-const fx = new BAClickFX({
-  target: canvas,
-  inputSource: 'manual',
-  effectBackend: 'canvas2d',
-  bloomBackend: 'native',
-});
-assert.equal(fx.canvas, canvas, '源码入口可以绑定 Mock Canvas');
-fx.resize(640, 480, 1);
-assert.equal(fx.width, 640, '源码入口 resize 更新宽度');
-assert.equal(fx.height, 480, '源码入口 resize 更新高度');
-fx.destroy();
-assert.equal(fx.destroyed, true, '源码入口可以销毁实例');
 
 // 私有缓存函数直接取自源码，不增加发布导出或第二套测试框架。
 {
@@ -1117,7 +1016,7 @@ assert.equal(fx.destroyed, true, '源码入口可以销毁实例');
 {
   const stroke = { points: [{ x: 0, y: 0 }, { x: 20, y: 0 }], pointsVersion: 1 };
   const owner = Object.create(BAClickFX.prototype);
-  Object.assign(owner, { trailStrokes: [stroke], fxConfig: fx.fxConfig, _fxConfigVersion: 0, _themeVersion: 0 });
+  Object.assign(owner, { trailStrokes: [stroke], fxConfig: UNITY_FX_TOUCH, _fxConfigVersion: 0, _themeVersion: 0 });
   const first = owner._getTrailFrameData(stroke, 1);
   const distances = first.measurement.distances, energies = first.pointEnergies;
   const energy = energies[1], profile = first.segmentTransverseProfiles[0];

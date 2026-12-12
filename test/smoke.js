@@ -1466,7 +1466,7 @@ assert(
 
 console.log('\n透明覆盖层 Canvas 合同');
 
-function captureTransparentSoftwareFrame(opacity, options = {})
+function captureTransparentSoftwareFrame(opacity, options = {}, checkEmission = false)
 {
   const transparentEffect = new BAClickFX(
     {
@@ -1498,20 +1498,19 @@ function captureTransparentSoftwareFrame(opacity, options = {})
     return originalComposite(context, settings);
   };
 
-  transparentEffect.pointerDown({ x: 400, y: 300, pointerId: 71 });
-  transparentEffect.pointerMove({ x: 560, y: 300, pointerId: 71 });
+  transparentEffect.pointerDown({ x: 80, y: 120, pointerId: 71 });
+  transparentEffect.pointerMove({ x: 240, y: 120, pointerId: 71 });
   flushFrames(dom, performance.now(), 1, 50);
 
   const coverageContext = renderer.coverageContext;
-  const diskCoverageDraw = coverageContext?.drawImageCalls.find((call) =>
+  const diskDraw = () => coverageContext.drawImageCalls.find((call) =>
     call.args[0]?.width === 512 && call.args[0]?.height === 512);
   const shardCoverageDraw = coverageContext?.drawImageCalls.find((call) =>
     call.args[0]?.width === 128 && call.args[0]?.height === 128);
   const bloomOutputDraw = transparentEffect.context.drawImageCalls.find(
     (call) => call.args[0] === renderer.outputCanvas,
   );
-  const coverageDiskAlpha = diskCoverageDraw?.globalAlpha ?? 0;
-  const trailCoverageAlpha = coverageContext?.linearGradients
+  const trailAlpha = () => coverageContext.linearGradients
     .flatMap(({ gradient }) => gradient.stops)
     .reduce(
       (maximum, [, color]) => Math.max(maximum, getCssAlpha(color)),
@@ -1527,42 +1526,18 @@ function captureTransparentSoftwareFrame(opacity, options = {})
       0,
     );
 
-  renderer.coverageContext.drawImageCalls = [];
-  renderer.coverageContext.linearGradients = [];
-  transparentEffect.setFxParam('bloom.clickEmissionScale', 2);
-  transparentEffect.setFxParam('bloom.trailEmission', 2);
-  transparentEffect._updateTrail(
-    transparentEffect.trailTimeMs,
-    transparentEffect._getScale(),
-    false,
-    false,
-    false,
-  );
-  transparentEffect._renderSoftwareBloom(transparentEffect._getScale());
-  const boostedDiskCoverage = renderer.coverageContext.drawImageCalls.find(
-    (call) => call.args[0]?.width === 512 && call.args[0]?.height === 512,
-  );
-  const boostedTrailCoverageAlpha = renderer.coverageContext.linearGradients
-    .flatMap(({ gradient }) => gradient.stops)
-    .reduce(
-      (maximum, [, color]) => Math.max(maximum, getCssAlpha(color)),
-      0,
-    );
   const result = {
     bloomOutputComposite: bloomOutputDraw?.compositeOperation,
     canvasOutputCompositing:
       transparentEffect._getCanvasOutputCompositing(),
     clearPayloadPeak,
     compositeSettings,
-    coverageDiskAlpha,
+    coverageDiskAlpha: diskDraw()?.globalAlpha ?? 0,
     coverageModes,
-    hasCircleCoverage: !!diskCoverageDraw,
+    hasCircleCoverage: !!diskDraw(),
     hasRingCoverage: (coverageContext?.conicGradients.length ?? 0) > 0,
     hasShardCoverage: !!shardCoverageDraw,
     hasTrailCoverage: (coverageContext?.linearGradients.length ?? 0) > 0,
-    boostedDiskAlpha: boostedDiskCoverage?.globalAlpha ?? 0,
-    boostedTrailCoverageAlpha,
-    trailCoverageAlpha,
     mainCompositeOperations: [
       ...transparentEffect.context.fillCompositeOperations,
     ],
@@ -1576,12 +1551,27 @@ function captureTransparentSoftwareFrame(opacity, options = {})
     rootBlendMode: transparentEffect.overlayRoot.style.mixBlendMode,
   };
 
+  if (checkEmission)
+  {
+    // 保持同一帧的几何、随机数和采样时刻，只改变发射倍率。
+    const alpha = trailAlpha();
+    coverageContext.drawImageCalls = [];
+    coverageContext.linearGradients = [];
+    const patch = transparentEffect.setFxParams({ 'bloom.clickEmissionScale': 2, 'bloom.trailEmission': 2 });
+    const scale = transparentEffect._getScale();
+    transparentEffect._updateTrail(transparentEffect.trailTimeMs, scale, false, false, false);
+    transparentEffect._renderSoftwareBloom(scale);
+    assert(patch.committed && diskDraw()?.globalAlpha === result.coverageDiskAlpha && trailAlpha() === alpha,
+      '点击与拖尾 HDR 发射倍率不会改变独立 Coverage');
+  }
   transparentEffect.destroy();
   return result;
 }
 
+// 这里只比较透明合成；全视口工作区另有专项。仅半透明样本需要加倍发射对照。
+dom.setCanvasBounds({ width: 320, height: 240 });
 const zeroOverlayFrame = captureTransparentSoftwareFrame(0);
-const halfOverlayFrame = captureTransparentSoftwareFrame(0.5);
+const halfOverlayFrame = captureTransparentSoftwareFrame(0.5, {}, true);
 const fullOverlayFrame = captureTransparentSoftwareFrame(1);
 const brightOverlayFrame = captureTransparentSoftwareFrame(
   1,
@@ -1609,6 +1599,8 @@ const screenOverlayFrame = captureTransparentSoftwareFrame(
   },
 );
 
+dom.setCanvasBounds({ width: 1920, height: 1080 });
+
 assert(
   halfOverlayFrame.coverageModes.every((mode) =>
     mode === 'browser-overlay') &&
@@ -1632,13 +1624,6 @@ assert(
         fullOverlayFrame.coverageDiskAlpha - 0.5,
     ) < 0.000001,
   '透明 Coverage 对 opacity=0/0.5/1 保持单调且线性',
-);
-assert(
-  halfOverlayFrame.boostedDiskAlpha ===
-      halfOverlayFrame.coverageDiskAlpha &&
-    halfOverlayFrame.boostedTrailCoverageAlpha ===
-      halfOverlayFrame.trailCoverageAlpha,
-  '点击与拖尾 HDR 发射倍率不会改变独立 Coverage',
 );
 assert(
   halfOverlayFrame.bloomOutputComposite === 'lighter' &&
