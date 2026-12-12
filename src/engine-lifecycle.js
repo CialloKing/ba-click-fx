@@ -1,11 +1,11 @@
 // 内部职责边界；完整版与定制构建使用这些同一份方法。
 import { BackendRuntime } from './engine-backends.js';
 import { cancelRenderFrame, isOffscreenCanvas, resolvePositiveFinite } from './engine-shared.js';
-import { CUSTOM_BUILD } from './build-capabilities.js';
+import { BUILD_WORKER, CUSTOM_BUILD } from './build-capabilities.js';
 
 export class LifecycleRuntime extends BackendRuntime
 {
-  _setCanvasStyle(name, value, originalSize)
+  _setCanvasStyle(name, value)
   {
     const style = this.canvas.style;
     if (!style || style[name] === value) return;
@@ -17,14 +17,36 @@ export class LifecycleRuntime extends BackendRuntime
 
     // 宿主可能在两次更新之间重新接管样式，只撤销本实例最后一次连续写入。
     const changes = this._canvasStyleChanges ??= new Map();
-    const property = name === 'touchAction' ? 'touch-action' : name;
+    const property = name.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase());
     const priority = style.getPropertyPriority?.(property);
     if (!changes.has(name) || changes.get(name).applied !== style[name] || priority)
     {
-      changes.set(name, { property, value: style[name], priority, originalSize });
+      changes.set(name, { property, value: style[name], priority });
     }
     style[name] = value;
     changes.get(name).applied = style[name];
+  }
+
+  _restoreCanvasStyles()
+  {
+    // 先归还固有尺寸，避免移除临时 CSS 后再次挂载时重复乘 DPR。
+    if (this._originalCanvasSize)
+    {
+      for (const [name, value] of Object.entries(this._originalCanvasSize))
+      {
+        if (this.canvas[name] !== Math.round(this[name] * this.dpr)) continue;
+        if (value === null) this.canvas.removeAttribute(name);
+        else this.canvas.setAttribute(name, value);
+      }
+    }
+    for (const [name, change] of this._canvasStyleChanges ?? [])
+    {
+      const style = this.canvas.style;
+      if (style[name] !== change.applied || style.getPropertyPriority?.(change.property)) continue;
+      if (change.priority) style.setProperty(change.property, change.value, change.priority);
+      else style[name] = change.value;
+    }
+    this._canvasStyleChanges = null;
   }
 
   resize(width, height, dpr)
@@ -87,11 +109,13 @@ export class LifecycleRuntime extends BackendRuntime
       }
       // 没有独立 CSS 尺寸的外部 Canvas 会用像素缓冲反推布局。仅在写入确实
       // 改变布局时固定原 CSS 尺寸，避免把百分比宽高或 transform 写成内联像素。
-      const css = !this.ownsCanvas && !offscreen && rect.width > 0 && rect.height > 0 &&
+      const css = !BUILD_WORKER && !this.ownsCanvas && !offscreen && rect.width > 0 && rect.height > 0 &&
+        (canvas.width !== pixelWidth || canvas.height !== pixelHeight) &&
         canvas.ownerDocument?.defaultView?.getComputedStyle?.(canvas);
       const before = css && {
         width: css.width, height: css.height,
-        widthAttr: canvas.getAttribute('width'), heightAttr: canvas.getAttribute('height'),
+        ratio: `${canvas.width} / ${canvas.height}`,
+        attributes: { width: canvas.getAttribute('width'), height: canvas.getAttribute('height') },
       };
       // 即使赋入相同值也会清空 Canvas；暂停时没有下一帧可以恢复像素。
       if (canvas.width !== pixelWidth)
@@ -102,11 +126,16 @@ export class LifecycleRuntime extends BackendRuntime
       {
         canvas.height = pixelHeight;
       }
-      // 仅一轴跟随宽高比的响应式布局，不能因像素取整而锁死自动高度。
-      if (css && css.width !== before.width && css.height !== before.height)
+      if (css && (css.width !== before.width || css.height !== before.height))
       {
-        this._setCanvasStyle('width', before.width, before.widthAttr);
-        this._setCanvasStyle('height', before.height, before.heightAttr);
+        this._originalCanvasSize ??= before.attributes;
+        // 单轴自适应时先保持固有比例，让百分比宽度和自动高度仍可随宿主变化。
+        if (css.width === before.width || css.height === before.height)
+        {
+          this._setCanvasStyle('aspectRatio', before.ratio);
+        }
+        if (css.width !== before.width) this._setCanvasStyle('width', before.width);
+        if (css.height !== before.height) this._setCanvasStyle('height', before.height);
       }
       // DPR 改变后物理尺寸可能仍相同，坐标变换必须独立更新。
       context?.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -297,21 +326,7 @@ export class LifecycleRuntime extends BackendRuntime
 
     this.canvasNativeSceneAlphaSnapshot = null;
 
-    for (const [name, change] of this._canvasStyleChanges ?? [])
-    {
-      const style = this.canvas.style;
-      if (style[name] !== change.applied || style.getPropertyPriority?.(change.property)) continue;
-      // 先归还固有尺寸，避免移除临时 CSS 后再次挂载时重复乘 DPR。
-      if (change.originalSize !== undefined && this.canvas[name] === Math.round(this[name] * this.dpr))
-      {
-        if (change.originalSize === null) this.canvas.removeAttribute(name);
-        else this.canvas.setAttribute(name, change.originalSize);
-      }
-      if (change.priority) style.setProperty(change.property, change.value, change.priority);
-      else style[name] = change.value;
-    }
-    this._canvasStyleChanges = null;
-
+    if (!BUILD_WORKER && !this.ownsCanvas) this._restoreCanvasStyles();
     if (this.ownsCanvas)
     {
       this.webglBloomCanvas?.remove();

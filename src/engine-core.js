@@ -358,7 +358,7 @@ export class BAClickFX extends RenderRuntime
 
     // 确认上下文可用后才挂载节点和修改宿主样式，构造失败不会留下孤立覆盖层。
     this._applyCompositingMount();
-    if (this.ownsCanvas || CUSTOM_BUILD || options.touchAction !== undefined)
+    if (!BUILD_WORKER && (this.ownsCanvas || CUSTOM_BUILD || options.touchAction !== undefined))
     {
       this._setCanvasStyle('touchAction', this.config.touchAction);
     }

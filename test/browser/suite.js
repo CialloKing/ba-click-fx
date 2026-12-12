@@ -1028,14 +1028,20 @@ async function runCanvasContentBoxContract()
 {
   disposeActiveFixture();
   resetVirtualRuntime();
-  const intrinsic = document.body.appendChild(document.createElement('canvas'));
-  const fx = new BAClickFX({ target: intrinsic, maxDpr: 2, effectBackend: 'canvas2d' });
-  fx.resize();
-  fx.resize();
-  const stable = fx.width === 300 && fx.height === 150 && intrinsic.width === 300 * fx.dpr;
-  fx.destroy();
-  intrinsic.remove();
-  if (!stable || intrinsic.width !== 300 || intrinsic.style.width) throw Error('外部 Canvas 固有尺寸发生 DPR 反馈');
+  for (const scaled of [false, true])
+  {
+    const intrinsic = document.body.appendChild(document.createElement('canvas'));
+    if (scaled) intrinsic.style.cssText = 'height:150px;transform:scaleX(1.5)';
+    const initial = intrinsic.getBoundingClientRect();
+    const style = intrinsic.style.cssText;
+    const fx = new BAClickFX({ target: intrinsic, maxDpr: 2, effectBackend: 'canvas2d' });
+    fx.resize();
+    fx.resize();
+    const stable = fx.width === initial.width && fx.height === initial.height && intrinsic.width === initial.width * fx.dpr;
+    fx.destroy();
+    intrinsic.remove();
+    if (!stable || intrinsic.width !== 300 || intrinsic.style.cssText !== style) throw Error('外部 Canvas 固有尺寸发生 DPR 反馈');
+  }
   const results = [];
   for (const boxSizing of ['content-box', 'border-box'])
   for (const [border, padding] of [[20, 0], [0, 10.25], [3, 10.25]])
