@@ -5200,6 +5200,7 @@ directWebGLEffect.destroy();
 
 const externalCanvas = new CanvasMock();
 externalCanvas.style.mixBlendMode = 'screen';
+externalCanvas.style.touchAction = 'pan-y';
 const externalWebGLEffect = new BAClickFX(
   {
     target: externalCanvas,
@@ -5260,10 +5261,12 @@ assert(
     externalFallbackConfig.resolvedBloomBackend === 'native',
   '已有 Canvas target 无法插入独立 GPU 层时直接回退 Native',
 );
+assert(externalCanvas.style.touchAction === 'pan-y', '默认不接管外部 Canvas 的触摸样式');
+externalWebGLEffect.updateConfig({ touchAction: 'none' });
 externalWebGLEffect.destroy();
 assert(
-  !externalCanvas.removed && externalCanvas.style.mixBlendMode === 'screen',
-  '销毁实例不会移除外部 Canvas 或改写调用方混合样式',
+  !externalCanvas.removed && externalCanvas.style.mixBlendMode === 'screen' && externalCanvas.style.touchAction === 'pan-y',
+  '销毁实例保留外部 Canvas 及宿主样式',
 );
 
 const bloomSwitchEffect = new BAClickFX(

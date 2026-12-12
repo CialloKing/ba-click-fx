@@ -439,10 +439,7 @@ export class ConfigRuntime extends LifecycleRuntime
     if (overrides.touchAction !== undefined)
     {
       this.config.touchAction = overrides.touchAction;
-      if (this.canvas.style)
-      {
-        this.canvas.style.touchAction = overrides.touchAction;
-      }
+      this._setCanvasStyle('touchAction', overrides.touchAction);
       this._syncTouchActionListeners();
     }
 

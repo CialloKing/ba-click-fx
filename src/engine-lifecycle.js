@@ -5,6 +5,27 @@ import { CUSTOM_BUILD } from './build-capabilities.js';
 
 export class LifecycleRuntime extends BackendRuntime
 {
+  _setCanvasStyle(name, value)
+  {
+    const style = this.canvas.style;
+    if (!style || style[name] === value) return;
+    if (this.ownsCanvas)
+    {
+      style[name] = value;
+      return;
+    }
+
+    // 宿主可能在两次更新之间重新接管样式，只撤销本实例最后一次连续写入。
+    const changes = this._canvasStyleChanges ??= new Map();
+    const property = name === 'touchAction' ? 'touch-action' : name;
+    const priority = style.getPropertyPriority?.(property);
+    if (!changes.has(name) || changes.get(name).applied !== style[name] || priority)
+    {
+      changes.set(name, { property, value: style[name], priority });
+    }
+    style[name] = value;
+    changes.get(name).applied = style[name];
+  }
 
   resize(width, height, dpr)
   {
@@ -261,6 +282,15 @@ export class LifecycleRuntime extends BackendRuntime
     }
 
     this.canvasNativeSceneAlphaSnapshot = null;
+
+    for (const [name, change] of this._canvasStyleChanges ?? [])
+    {
+      const style = this.canvas.style;
+      if (style[name] !== change.applied || style.getPropertyPriority?.(change.property)) continue;
+      if (change.priority) style.setProperty(change.property, change.value, change.priority);
+      else style[name] = change.value;
+    }
+    this._canvasStyleChanges = null;
 
     if (this.ownsCanvas)
     {
