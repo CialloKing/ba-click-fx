@@ -366,7 +366,7 @@ npm run dev
 npm run check:fast
 ```
 
-`check:fast` 直接测试当前源码，不依赖 `dist`，也不会使用旧构建产物。`npm test` 默认测试构建产物；`check` 先重新构建，再执行测试、同步校验和打包安装检查。两条路径复用同一套 smoke 断言，可通过 `npm run test:runtime -- --source` 单独检查源码。核心像素与 Worker 浏览器验证可单独运行 `npm run test:browser`。
+`check:fast` 直接检查源码，不需要 `dist`。轻量单元、模块边界和 Worker 检查最多并行 4 个进程，随后运行源码 smoke。改动纹理、Shader 或内部缓存时可加跑 `npm run test:source-contract`。`npm test` 验证构建产物并执行完整源码合同；`npm run check` 先重新构建，还会检查文档、类型和打包安装。只测运行时用 `npm run test:runtime -- --source`，核心像素与 Worker 浏览器验证用 `npm run test:browser`。
 
 发布前运行 `npm run check:release` 完成全部浏览器及定制构建验收，并确认当前提交的 CI 通过。`npm pack` 和 `npm publish` 的打包钩子只运行快速的 `check`，构建一次，不再重复完整浏览器验收。性能测量独立运行 `npm run benchmark:custom`；默认验收保留全部配置和像素精度，省去性能压测。
 
