@@ -2315,6 +2315,12 @@ dom.windowMock.dispatch('pointermove', { pointerId: 910, clientX: 800, clientY: 
 assert(scopedMouseEffect.activePointerId === null, '悬停拖尾不会从容器外启动');
 dom.windowMock.dispatch('pointermove', { pointerId: 910, clientX: 120, clientY: 120 });
 assert(scopedMouseEffect.activePointerId === 910, '悬停拖尾可以从容器内启动');
+const insideStroke = scopedMouseEffect.currentTrailStroke;
+dom.windowMock.dispatch('pointermove', { pointerId: 910, clientX: 800, clientY: 120 });
+assert(!insideStroke.active && scopedMouseEffect.activePointerId === null, '悬停离开容器时结束当前轨迹');
+dom.windowMock.dispatch('pointermove', { pointerId: 910, clientX: 160, clientY: 120 });
+assert(scopedMouseEffect.currentTrailStroke && scopedMouseEffect.currentTrailStroke !== insideStroke,
+  '悬停重新进入容器时不连接旧轨迹');
 scopedMouseEffect.destroy();
 
 console.log('\n移动端触摸行为');

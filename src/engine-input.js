@@ -15,6 +15,13 @@ import {
 } from './engine-shared.js';
 import { BUILD_DOM } from './build-capabilities.js';
 
+function pointerInRect(event, rect)
+{
+  return rect.width > 0 && rect.height > 0 &&
+    event.clientX >= rect.left && event.clientX <= rect.left + rect.width &&
+    event.clientY >= rect.top && event.clientY <= rect.top + rect.height;
+}
+
 export class InputRuntime
 {
 
@@ -1152,14 +1159,10 @@ export class InputRuntime
       return decision;
     }
 
-    if (!usesTouchShim && this.host)
+    // 移动事件按合并样本逐点判界；真实按下只在开始时判界，允许拖出容器。
+    if (!usesTouchShim && this.host && event.type !== 'pointermove')
     {
-      const rect = this._getCanvasRect();
-      // 覆盖层不参与命中测试，closed Shadow 也可能隐藏 target；按显示矩形
-      // 限制新指针准入，已开始的拖拽仍由 window 接收移动和结束事件。
-      if (!(rect.width > 0 && rect.height > 0 &&
-        event.clientX >= rect.left && event.clientX <= rect.left + rect.width &&
-        event.clientY >= rect.top && event.clientY <= rect.top + rect.height))
+      if (!pointerInRect(event, this._getCanvasRect()))
       {
         return decision;
       }
@@ -1312,15 +1315,6 @@ export class InputRuntime
       return;
     }
 
-    if (
-      this.activePointerId === null &&
-      this.config.trailAlways &&
-      !this._getPointerDownDecision(event).accepted
-    )
-    {
-      return;
-    }
-
     const coalesced = typeof event.getCoalescedEvents === 'function'
       ? event.getCoalescedEvents()
       : [event];
@@ -1342,6 +1336,14 @@ export class InputRuntime
       {
         continue;
       }
+      // 离开是生命周期事件，不能被采样限频吞掉，也不能把越界点钳到边缘。
+      if (this.host && this.activePointerSource !== 'press' &&
+        !pointerInRect(sample, rect ??= this._getCanvasRect()))
+      {
+        if (this.activePointerSource === 'hover') this._releaseActivePointer(false);
+        continue;
+      }
+      if (this.activePointerId === null && !this._getPointerDownDecision(event).accepted) return;
       const sampleSourceTime = this._getDomInputSourceTime(
         sample.timeStamp ?? event.timeStamp,
         sourceNow,
