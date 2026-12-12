@@ -49,6 +49,8 @@ The old `softwareBloomEnabled` field has been removed from the current configura
 
 `touchAction` accepts CSS `touch-action` keywords and space-separated combinations, including `none`, `pan-x`, `pan-y`, `pan-left`, `pan-right`, `pan-up`, `pan-down`, and `pinch-zoom`. DOM input installs capture Touch arbitration only when the policy must block a direction or pinch; `auto`, `manipulation`, and combinations that explicitly allow every axis and pinch retain the browser's compositor-friendly scrolling. When an overlay Canvas is not hit-testable, the library locks the gesture direction at its first meaningful move and applies `inputFilter` to exclude host controls; `inputSource: 'manual'` does not install these DOM listeners.
 
+For an existing HTML canvas, omitting `touchAction` leaves the host touch style alone. If layout depends on the pixel buffer, the library temporarily preserves the display size or aspect ratio to prevent repeated DPR scaling. `destroy()` restores styles still managed by the instance without overwriting later host changes.
+
 `target` and `inputFilter` are constructor-only. For backend, compositing, and HDR selection, see [the rendering guide](https://github.com/CialloKing/ba-click-fx/blob/main/docs/rendering-guide.en.md).
 
 Construction returns a new instance on success. Configuration validation failures throw `TypeError`; initialisation failures such as a missing browser/Worker environment, missing target, or unavailable required Canvas context throw an error. With SSR, create the instance on client mount; Worker hosts must explicitly supply an `OffscreenCanvas`.
@@ -277,7 +279,7 @@ fx.setPaused(false);
 
 Pausing cancels the active pointer, ignores `boom()` and every automatic or manual pointer input, and stops requesting new `requestAnimationFrame` callbacks. `clear` applies only when `paused` is `true`: `clear: true` removes all visual objects, while `setPaused(false, { clear: true })` does not clear. Resuming resets the time baseline so time spent paused is not applied as a large delta on the next frame.
 
-`trailAlways` also renders on demand: an active pointer alone does not count as visible work. RAF stops after waves, shards, and valid trail points are gone, and the next `pointerMove()` wakes rendering again.
+DOM hover trails fade when the pointer leaves the container and start a new stroke on re-entry. A pressed pointer can still drag and release outside. `trailAlways` also renders on demand: an active pointer alone does not count as visible work. RAF stops after waves, shards, and valid trail points are gone, and the next `pointerMove()` wakes rendering again.
 
 ## Parameter Schema and Batch Updates
 

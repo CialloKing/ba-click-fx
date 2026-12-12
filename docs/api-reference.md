@@ -49,6 +49,8 @@ new BAClickFX(options?: {
 
 `touchAction` 接受 CSS `touch-action` 关键字及组合，例如 `none`、`pan-x`、`pan-y`、`pan-left`、`pan-right`、`pan-up`、`pan-down`、`pinch-zoom` 和它们的空格组合。DOM 自动输入只在策略需要禁止某个方向或缩放时注册 capture Touch 仲裁监听；`auto`、`manipulation` 与显式允许全部方向/缩放的组合保留浏览器原生快速滚动。覆盖层 Canvas 不参与命中测试时，库会在首次可判定方向的移动时锁定本次手势，并通过 `inputFilter` 排除宿主控件；`inputSource: 'manual'` 不注册这些 DOM 监听。
 
+使用已有 HTML Canvas 时，未传 `touchAction` 不会改写宿主的触摸样式。若画布布局依赖像素缓冲，库会临时保持原有显示尺寸或宽高比，避免重复乘以 DPR。`destroy()` 会撤销仍由实例管理的临时样式，保留宿主后续的修改。
+
 `target` 和 `inputFilter` 仅在构造时设置。后端、合成与 HDR 的选择规则见 [渲染指南](https://github.com/CialloKing/ba-click-fx/blob/main/docs/rendering-guide.md)。
 
 构造成功会返回新实例。配置校验失败会抛出 `TypeError`；缺少浏览器/Worker 环境、目标不存在或无法创建所需 Canvas 上下文等初始化失败会抛出错误。SSR 应在客户端挂载时创建实例；Worker 必须显式传入 `OffscreenCanvas`。
@@ -277,7 +279,7 @@ fx.setPaused(false);
 
 暂停会取消当前活动指针，忽略 `boom()` 与所有自动或手动指针输入，并停止申请新的 `requestAnimationFrame`。`clear` 只在 `paused` 为 `true` 的调用中生效；`clear: true` 会同时清除全部视觉对象，`setPaused(false, { clear: true })` 不会清屏。恢复时会重置时间基准，暂停期间不会被计入下一帧。
 
-`trailAlways` 也使用按需渲染：活动指针本身不代表存在可见内容。没有波纹、碎片或有效轨迹点后会停止 RAF，下一次 `pointerMove()` 再自动唤醒渲染。
+DOM 悬停拖尾离开容器时自然衰减，重新进入会另起一条轨迹；已按下的指针仍可跨容器拖拽并在外部松开。`trailAlways` 也使用按需渲染：活动指针本身不代表存在可见内容。没有波纹、碎片或有效轨迹点后会停止 RAF，下一次 `pointerMove()` 再自动唤醒渲染。
 
 ## 参数 Schema 与批量写入
 
