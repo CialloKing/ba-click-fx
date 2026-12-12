@@ -132,11 +132,11 @@
       ]
     },
     "native__wide-glow-220ms__scale-4": {
-      "meanRed": 0.342247,
-      "meanGreen": 0.518671,
-      "meanBlue": 0.713418,
+      "meanRed": 0.589128,
+      "meanGreen": 0.757055,
+      "meanBlue": 0.998315,
       "meanAlpha": 0.110306,
-      "meanEnergy": 0.713418,
+      "meanEnergy": 0.11012,
       "visibleRatio": 0.715964,
       "maximumAlpha": 0.980392,
       "boundsWidth": 278,
@@ -160,11 +160,11 @@
       ]
     },
     "native__wide-glow-300ms__scale-4": {
-      "meanRed": 0.084096,
-      "meanGreen": 0.371817,
-      "meanBlue": 0.768389,
+      "meanRed": 0.185693,
+      "meanGreen": 0.597908,
+      "meanBlue": 0.998367,
       "meanAlpha": 0.112701,
-      "meanEnergy": 0.768389,
+      "meanEnergy": 0.112516,
       "visibleRatio": 0.771068,
       "maximumAlpha": 0.980392,
       "boundsWidth": 292,

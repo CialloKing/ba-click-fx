@@ -2110,17 +2110,21 @@ function validateWebGLTrailDirections(fullWebGL2, webGL2Bloom)
   );
 }
 
-function selectBaselineFeatures(result)
+function selectBaselineFeatures(result, { alphaWeighted = false } = {})
 {
   const pixels = result.pixels.transparent;
+  // 宽光晕边缘的低 Alpha 会放大反预乘舍入误差。黑底合成保留实际可见能量，
+  // 再按总 Alpha 归一化 RGB，避免覆盖面积变化掩盖色偏。
+  const color = alphaWeighted ? result.pixels.black : pixels;
+  const weight = alphaWeighted ? pixels.meanAlpha : 1;
   const round = (value) => Number(value.toFixed(6));
 
   return {
-    meanRed: round(pixels.meanRed),
-    meanGreen: round(pixels.meanGreen),
-    meanBlue: round(pixels.meanBlue),
+    meanRed: round(color.meanRed / weight),
+    meanGreen: round(color.meanGreen / weight),
+    meanBlue: round(color.meanBlue / weight),
     meanAlpha: round(pixels.meanAlpha),
-    meanEnergy: round(pixels.meanEnergy),
+    meanEnergy: round(color.meanEnergy),
     visibleRatio: round(pixels.visibleRatio),
     maximumAlpha: round(pixels.maximumAlpha),
     boundsWidth: round(pixels.bounds.width),

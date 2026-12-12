@@ -707,7 +707,7 @@ async function runCoreMatrix(browserInstance, baseUrl, baseline, calibrate)
             );
             validateBasicCase(result, 1);
             state.metrics.cases[label] = result;
-            const features = selectBaselineFeatures(result);
+            const features = selectBaselineFeatures(result, { alphaWeighted: true });
             calibration.modes[label] = features;
             if (!calibrate)
             {
