@@ -38,7 +38,7 @@ Full main and Worker modules embed only 512x512 Trail RGB and synchronously reco
 | Slim ZIP | `ba-click-fx-v<version>-slim-webgl2-128.zip` |
 | SHA-256 of all ten files | `SHA256SUMS` |
 
-ZIPs contain usage notes, build information, LICENSE and THIRD_PARTY_NOTICES.md. Slim also includes profile.json. Both editions and the npm package include the complete fflate license once. Full declarations describe package imports; npm is recommended for TypeScript. Slim declarations support relative ESM imports of the matching file. The script records gzip/Brotli sizes for comparison; separate compressed script assets are not published. GitHub Source code attachments are automatic source archives.
+ZIPs contain usage notes, build information, LICENSE and THIRD_PARTY_NOTICES.md. Slim also includes profile.json. Both editions and the npm package include the complete fflate license once. Full declarations support package imports. Both editions support relative ESM imports. Keep the Config and Worker declarations next to the main declaration. The script records gzip/Brotli sizes for comparison; separate compressed script assets are not published. GitHub Source code attachments are automatic source archives.
 
 ## Tag Publication
 

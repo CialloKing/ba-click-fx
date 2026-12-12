@@ -116,7 +116,7 @@ import BAClickFX from './ba-click-fx.slim-webgl2-128.js';
 const fx = new BAClickFX({ target: '#fx-host', onError: error => console.error(error) });
 ```
 
-**Full-edition TypeScript:** Use the [npm setup](#npm) above with `import { BAClickFX } from 'ba-click-fx'` for automatic type resolution. For self-hosting, build and deploy the static files with your bundler. The downloaded main declaration currently uses `declare module 'ba-click-fx'`, and the Config and Worker declarations also reference that package name. Placing the `.d.ts` beside the downloaded JS does not make it a usable module declaration for `import ... from './ba-click-fx.js'`; that import produces TS2306 (the declaration file is not a module).
+**Full-edition TypeScript:** With [npm](#npm), import from `ba-click-fx`. For builds from the current source, keep each `.js` next to its matching `.d.ts` and use `import BAClickFX from './ba-click-fx.js'`. Config and Worker declarations also need `ba-click-fx.d.ts` in that directory. With NodeNext, set `"type": "module"` in your project’s `package.json`. The v1.3.15 downloads above still require package imports for types.
 
 The package and CDN builds are ESM-only. The browser JavaScript example below uses `type="module"` and `import`. Serve downloaded files alongside your page over HTTP(S); no IIFE or UMD global build is provided.
 

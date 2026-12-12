@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -296,9 +297,17 @@ instance.destroy();
       skipLibCheck: false,
       verbatimModuleSyntax: true,
     },
-    include: ['consumer.ts'],
+    include: ['consumer.ts', '../standalone/consumer.mts'],
   };
 
+  // 独立下载目录与 node_modules 分离，复用同一次 tsc 检查两种导入方式。
+  const standalone = join(temporaryDirectory, 'standalone');
+  cpSync(join(installedRoot, 'dist'), standalone, { recursive: true });
+  writeFileSync(join(standalone, 'package.json'), '{"type":"module"}');
+  writeFileSync(join(standalone, 'consumer.mts'), typeConsumerSource
+    .replaceAll("'ba-click-fx'", "'./ba-click-fx.js'")
+    .replaceAll("'ba-click-fx/config'", "'./config.js'")
+    .replaceAll("'ba-click-fx/worker'", "'./worker.js'"));
   writeFileSync(join(consumerDirectory, 'consumer.ts'), typeConsumerSource);
   writeFileSync(
     join(consumerDirectory, 'tsconfig.json'),

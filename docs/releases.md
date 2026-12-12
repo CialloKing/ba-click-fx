@@ -38,7 +38,7 @@ Zopfli 会增加构建时间，显式运行 `npm run benchmark:codecs` 分别记
 | 精简版 ZIP | `ba-click-fx-v<版本>-slim-webgl2-128.zip` |
 | 全部十个文件的 SHA-256 | `SHA256SUMS` |
 
-ZIP 包含使用说明、构建信息、LICENSE、THIRD_PARTY_NOTICES.md；精简版额外包含 profile.json。两版 ZIP 和 npm 包均附带完整 fflate 许可证且只收录一次。完整版声明服务于包名导入，TypeScript 推荐使用 npm；精简版声明支持对应文件的相对 ESM 导入。gzip/Brotli 体积由脚本记录，用于比较，不额外发布压缩脚本附件。GitHub 的 Source code 为自动生成的源码归档。
+ZIP 包含使用说明、构建信息、LICENSE、THIRD_PARTY_NOTICES.md；精简版额外包含 profile.json。两版 ZIP 和 npm 包均附带完整 fflate 许可证且只收录一次。完整版支持包名导入，两版均支持相对 ESM 导入。配置和 Worker 声明需与主声明放在同一目录。gzip/Brotli 体积由脚本记录，用于比较，不额外发布压缩脚本附件。GitHub 的 Source code 为自动生成的源码归档。
 
 ## 标签发布
 

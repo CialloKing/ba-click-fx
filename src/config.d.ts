@@ -10,10 +10,10 @@ import type {
   BAClickFXOverlayAlphaPolicy,
   BAClickFXOverlayColorCompensation,
   BAClickFXThemeColorMode,
-} from 'ba-click-fx';
+} from './ba-click-fx.js';
 
 // 类型可以共享，运行时值只能列出 config.js 实际提供的导出。
-export type * from 'ba-click-fx';
+export type * from './ba-click-fx.js';
 export {
   CONFIG,
   DEFAULT_THEME_COLOR,
@@ -24,7 +24,7 @@ export {
   SIZE_CORRECTION,
   UNITY_FX_TOUCH,
   createConfig,
-} from 'ba-click-fx';
+} from './ba-click-fx.js';
 
 export const MIN_TIME_SCALE: 0.01;
 

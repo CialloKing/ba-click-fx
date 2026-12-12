@@ -116,7 +116,7 @@ import BAClickFX from './ba-click-fx.slim-webgl2-128.js';
 const fx = new BAClickFX({ target: '#fx-host', onError: error => console.error(error) });
 ```
 
-**完整版 TypeScript：** 推荐使用上方的 [npm 方式](#npm)，通过 `import { BAClickFX } from 'ba-click-fx'` 自动获取类型；需要自托管时，由构建工具生成并部署静态文件。当前下载的主声明使用 `declare module 'ba-click-fx'`，配置和 Worker 声明也引用该包名。仅把 `.d.ts` 放在下载的 JS 旁边，不能为 `import ... from './ba-click-fx.js'` 提供可直接使用的模块类型，会出现 TS2306（声明文件不是模块）。
+**完整版 TypeScript：** [npm 安装](#npm)后可直接从 `ba-click-fx` 导入。使用当前源码构建的文件时，把同名 `.js` 和 `.d.ts` 放在一起即可 `import BAClickFX from './ba-click-fx.js'`；配置和 Worker 声明还需同目录的 `ba-click-fx.d.ts`。使用 NodeNext 时，项目的 `package.json` 需设置 `"type": "module"`。上方 v1.3.15 下载附件的声明仍需通过包名导入。
 
 本包和 CDN 构建仅提供 ESM。以下是浏览器 JavaScript 示例：使用 `type="module"` 和 `import`，将下载文件与页面一起通过 HTTP(S) 服务访问；不提供 IIFE 或 UMD 全局脚本。
 
