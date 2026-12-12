@@ -16,10 +16,11 @@ export async function tintFixture(sourceText = null, captureBytes = false)
     ]) source = source.replace(new RegExp(`(function ${name}\\([\\s\\S]*?\\)\\s*\\{)`), `$1\n${statements}`);
     return source + '\nexport const work = { preparations: 0, samples: 0 };';
   };
-  const module = await isolatedEngineFixture({ sourceUrl,
+  const entryFile = sourceText ? 'engine-core.js' : 'engine-canvas-textures.js';
+  const module = await isolatedEngineFixture({ sourceUrl, entryFile,
     readSource: url => sourceText && url.pathname.endsWith('/engine-core.js') ? sourceText : readFileSync(url, 'utf8'),
-    transform: (file, source) => file === (sourceText ? 'engine-core.js' : 'engine-canvas-textures.js') ? instrument(source) : source,
-    expose: { [sourceText ? 'engine-core.js' : 'engine-canvas-textures.js']: ['work', 'prepareLinearTintedTextureCanvas'] },
+    transform: (file, source) => file === entryFile ? instrument(source) : source,
+    expose: { [entryFile]: ['work', 'prepareLinearTintedTextureCanvas'] },
   });
   const records = [];
   for (const roundness of [0, 0.000001, 0.5, 0.999999, 1])

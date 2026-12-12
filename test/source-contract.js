@@ -431,9 +431,6 @@ const transverseProfileKeys =
 const middleTransverseProfile = transverseProfileKeys.find(
   ([position]) => Math.abs(position - 0.624266) < 0.000001,
 );
-const transverseStopCount = transverseProfileKeys[2][1].length * 2 - 1;
-const joinedTrailPathLength =
-  UNITY_FX_TOUCH.trail.numCornerVertices + 5;
 
 assert(
   transverseProfileKeys.length === 14 &&
@@ -860,6 +857,7 @@ assert(
 // 私有缓存函数直接取自源码，不增加发布导出或第二套测试框架。
 {
   const { getTrailGradientGroup: group, cachedTrailGradient: gradient } = await isolatedEngineFixture({
+    entryFile: 'engine-trail.js',
     sourceUrl: new URL('../src/engine-core.js', import.meta.url), readSource: url => readFileSync(url, 'utf8'),
     expose: { 'engine-trail.js': ['getTrailGradientGroup', 'cachedTrailGradient'] },
   });

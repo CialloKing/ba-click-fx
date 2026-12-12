@@ -12,7 +12,7 @@ export function exposeEngineBindings(source, names)
 
 // 每次调用创建独立模块图；同一图中的引擎与探针共享缓存的唯一副本。
 // 仅测试/诊断引用本文件，发布产物和公共 API 不受影响。
-export async function isolatedEngineFixture({ sourceUrl, readSource, transform = (_, source) => source, expose = {} })
+export async function isolatedEngineFixture({ sourceUrl, readSource, transform = (_, source) => source, expose = {}, entryFile = 'engine-core.js' })
 {
   const urls = new Map(), pending = new Set(), blobs = [];
   const fixtureId = ++nextFixture;
@@ -56,7 +56,8 @@ export async function isolatedEngineFixture({ sourceUrl, readSource, transform =
   }
   try
   {
-    let entry = `export * from '${await copy('engine-core.js')}';`;
+    // 私有算法探针只复制所需的依赖闭包，避免每次都展开完整引擎的嵌套 data URL。
+    let entry = `export * from '${await copy(entryFile)}';`;
     for (const [file, names] of Object.entries(expose))
       entry += `\nexport { ${names.join(', ')} } from '${await copy(file)}';`;
     return await import(makeUrl(entry));
