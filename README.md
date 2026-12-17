@@ -22,6 +22,10 @@
 </p>
 <p align="center"><sub>ba-click-fx 项目演示（左，v1.2.12 历史录制） · 游戏内效果参考（右，仅用于效果对比）</sub></p>
 
+## 嵌入原生应用
+
+[可选 C++20 库与 C 接口](native/README.md) 可把点击与拖尾绘制到现有应用。支持 CPU、OpenGL / OpenGL ES 与 Windows D3D11。由宿主传入窗口内的指针事件，独立使用 CMake 构建。
+
 ## 桌面版（Windows 测试版）
 
 [ba-click-fx-desktop](https://github.com/CialloKing/ba-click-fx-desktop) 是独立实现的 Windows 10/11 x64 原生桌面版，提供点击特效、鼠标拖尾、Control Center、背景感知和 OBS 透明特效输出。

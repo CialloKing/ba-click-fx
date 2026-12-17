@@ -22,6 +22,10 @@ Click, drag, or move the pointer to preview. The historical GIF is a visual refe
 </p>
 <p align="center"><sub>ba-click-fx demo (left, v1.2.12 historical recording) · In-game reference (right)</sub></p>
 
+## Embedding in native apps
+
+The [optional C++20 library and C API](native/README.md) render clicks and trails inside an existing application using CPU, OpenGL / OpenGL ES or Windows D3D11. The host forwards local pointer events. Build separately with CMake.
+
 ## Desktop Edition (Windows Test Build)
 
 [ba-click-fx-desktop](https://github.com/CialloKing/ba-click-fx-desktop) is an independently implemented native edition for Windows 10/11 x64, with click effects, mouse trails, a Control Center, background-aware rendering, and transparent FX output for OBS.
